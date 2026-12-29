@@ -14,19 +14,21 @@ Configure the following settings for the `main` branch:
 - ✅ Require branches to be up to date before merging
 - Required checks (the context names come from the `name:` of each job in
   `.github/workflows/ci.yml`; keep them in step with that file):
-  - `test` (Test Python 3.11-3.14 on ubuntu-latest, windows-latest and
-    macos-latest — all twelve legs are configured)
+  - `test` (Test Python 3.11-3.15 on ubuntu-latest, windows-latest and
+    macos-latest — all fifteen legs are configured)
   - `lint` (Lint, type check and package)
   - `security` (Security checks)
   - `minimum-versions` (Declared minimum dependencies on Python 3.11, and the
-    same on Python 3.14 — this job is a matrix, so it reports two contexts and
-    the old single `Declared minimum dependencies` name no longer exists)
+    same on Python 3.14 and 3.15 — this job is a matrix, so it reports three
+    contexts and the old single `Declared minimum dependencies` name no longer
+    exists)
   - `docker` (Build Docker image)
   - `docs` (Build documentation)
 
-The `test` job runs a 12-way matrix — 3.11 through 3.14 on ubuntu, windows and
-macos — and all twelve are required, so branch protection catches a
-platform-specific regression on its own. The release gate below is a second,
+The `test` job runs a 15-way matrix — 3.11 through 3.15 on ubuntu, windows and
+macos — and all fifteen are required, so branch protection catches a
+platform-specific regression on its own. A new matrix leg is not required until
+its context is added to the ruleset. The release gate below is a second,
 independent check on the same thing.
 
 A renamed job silently breaks this list: the context is the job's `name:`, so a

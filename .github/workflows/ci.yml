@@ -33,18 +33,18 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        # 3.14 is here because the Docker base image and the trove classifiers
-        # already depend on it: the Dockerfile ships python:3.14-slim and
-        # pyproject.toml advertises the 3.14 classifier to PyPI. This matrix is
-        # the only thing that runs the suite on that interpreter -- the `docker`
-        # job below builds the image but only runs `gopher-mcp --help` in it --
-        # so dropping 3.14 from this list does not roll either of them back the
-        # way it once would have. It strands a shipped image and a published
-        # classifier with nothing testing them. Note that dependabot.yml no
-        # longer blocks a base-image minor bump either (see the comment there):
+        # The newest entries are here because the Docker base image and the
+        # trove classifiers depend on them: the Dockerfile may ship any
+        # interpreter up to the top of this list, and pyproject.toml advertises
+        # each one to PyPI. This matrix is the only thing that runs the suite on
+        # those interpreters -- the `docker` job below builds the image but only
+        # runs `gopher-mcp --help` in it -- so dropping one from this list does
+        # not roll either of them back. It strands a shipped image or a
+        # published classifier with nothing testing it. Note that dependabot.yml
+        # does not block a base-image minor bump either (see the comment there):
         # this list is what a reviewer checks a proposed bump against, not a
         # lock on one.
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
       - name: Checkout code
@@ -181,27 +181,30 @@ jobs:
       matrix:
         # Both ends of `requires-python = ">=3.11"`, because "the declared
         # floors" are not one set of versions -- they differ by interpreter,
-        # and a 3.11-only job silently tested a combination no 3.14 user can
-        # install.
+        # and a 3.11-only job silently tested a combination no 3.14 or 3.15
+        # user can install.
         #
         # Measured, not assumed, with
         # `uv pip install --resolution lowest-direct --dry-run .` against a
-        # 3.11 and a 3.14 venv, re-run when the mcp floor moved to 1.30.0:
+        # 3.11, a 3.14 and a 3.15 venv, re-run when 3.15 was added:
         #   3.11 -> pydantic 2.11.0, the floor pyproject.toml declares
         #   3.14 -> pydantic 2.12.0
-        # The split comes from mcp 1.30.0, which markers its own requirement by
+        #   3.15 -> pydantic 2.14.0, the separate floor declared for 3.15
+        # The 3.15 floor is ours, because nothing older installs there (see the
+        # comment beside it in pyproject.toml). The split between 3.11 and 3.14
+        # comes from mcp 1.30.0, which markers its own requirement by
         # interpreter -- `pydantic>=2.11.0; python_version < '3.14'` and
         # `pydantic>=2.12.0; python_version >= '3.14'` -- so pinning
         # pydantic==2.11.0 on 3.14 is not merely untested, it is unsolvable
         # ("Because mcp==1.30.0 depends on pydantic>=2.12.0 ..."). Everything
         # else -- mcp 1.30.0, pydantic-settings 2.7.0, cryptography 50.0.0,
-        # structlog 23.2.0, uvicorn 0.31.1 -- resolves identically on both.
+        # structlog 23.2.0, uvicorn 0.31.1 -- resolves identically on all three.
         #
         # 3.12 and 3.13 are deliberately absent: they resolve the same floor
         # set as 3.11, so they would only spend runner time. Add the newest
         # interpreter here whenever the test matrix above grows one, or this
         # job goes back to testing floors nobody runs.
-        python-version: ["3.11", "3.14"]
+        python-version: ["3.11", "3.14", "3.15"]
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -233,7 +236,7 @@ jobs:
       # floors. This installs exactly the `test` group and the runtime deps.
       #
       # --python is explicit rather than trusting the step above: uv picks its
-      # own interpreter, and any of 3.11-3.14 satisfies `requires-python`, so
+      # own interpreter, and any of 3.11-3.15 satisfies `requires-python`, so
       # without this a leg could resolve floors for a version it was not asked
       # about and the matrix would report a result it never measured.
       - name: Resolve the declared floors

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Python 3.15 is supported: CI runs the full suite on it on Linux, macOS and
+  Windows, and the trove classifiers advertise it. It needs `pydantic` 2.14.0 or
+  later, the first release with 3.15 wheels, so 3.15 gets that floor of its own.
+  The `pydantic` floor on 3.11 through 3.14 is unchanged.
+
 ### Security
 
 - **Breaking:** the `mcp` floor rises to 1.30.0. Below it the SDK's stateful
