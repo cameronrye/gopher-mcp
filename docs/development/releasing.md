@@ -47,7 +47,7 @@ still complete; re-run that job on its own.
 
 `ci.yml` triggers on pushes and pull requests, never on tags, and the release
 workflow's own `test-and-build` job is a single `ubuntu-latest` / Python 3.11
-leg. Without a gate the 12-way OS/Python matrix would sit entirely outside the
+leg. Without a gate the 15-way OS/Python matrix would sit entirely outside the
 release path, and a Windows- or macOS-only regression could reach PyPI with a
 fully green Release run — which nearly happened for 0.8.0, where all three
 `windows-latest` legs failed on the release-preparation commit while every

@@ -36,7 +36,7 @@ repos:
 
   # Ruff for linting and formatting
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.5
+    rev: v0.17.8
     hooks:
       # Run the linter. The id is `ruff-check`; the old `ruff` id still works
       # but runs as "ruff (legacy alias)". The rev tracks the ruff version in
@@ -98,7 +98,7 @@ repos:
 
   # Conventional commits
   - repo: https://github.com/compilerla/conventional-pre-commit
-    rev: v4.4.0
+    rev: v4.5.0
     hooks:
       - id: conventional-pre-commit
         stages: [commit-msg]
@@ -131,7 +131,7 @@ repos:
   # last tag is a 4.0 alpha, so it will never see another fix; rbubley's mirror
   # is the maintained successor and tracks released prettier.
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.9.6
+    rev: v3.10.3
     hooks:
       - id: prettier
         types_or: [yaml, markdown, json]

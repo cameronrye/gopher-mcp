@@ -8,6 +8,7 @@ crosses three releases means reading three sections.
 
 | Version | Why you have to read it |
 |---------|-------------------------|
+| [0.11.0](#v0110) | `mcp` 1.30.0 is the minimum, and idle HTTP sessions now close; the container runs Python 3.15 |
 | [0.10.0](#v0100) | `request_info` is a closed, described object; destructive tools may now ask the user and refuse; continuation windows report their age |
 | [0.9.0](#v090) | Result payload shapes, four new or widened error codes, where trust state lives on disk, and the project's own tooling |
 | [0.8.0](#error-code-changes-in-080) | Four error codes split or renamed — anything switching on `error["code"]` |
@@ -19,6 +20,41 @@ There is no need to migrate stored data at any version. Caches are rebuilt on
 demand, and the one on-disk format that moved (see
 [Where trust state lives](#where-trust-state-lives)) keeps reading its old
 location permanently.
+
+## v0.11.0
+
+No tool, result field, error code or setting changed. What moved is the SDK this
+server is built on and the interpreter its container runs.
+
+### `mcp` 1.30.0 is the minimum
+
+**Breaking** for an environment that pins an older `mcp`. pip upgrades an
+unpinned one for you. If something else in the environment holds `mcp` below
+1.30.0, the resolver keeps you on an older `gopher-mcp`, or fails if that is
+pinned too. Raise the `mcp` pin, or give this server an environment of its own.
+
+The floor closes a denial of service in the HTTP transport
+([GHSA-84m7-p3x7-pcfv](https://github.com/advisories/GHSA-84m7-p3x7-pcfv)), and
+the fix changes how `--transport streamable-http` treats sessions:
+
+- A session with no request in flight for 30 minutes is closed. A client that
+  uses it afterwards gets a 404 and has to initialize again. The SDK's own client
+  keeps a stream open and is not affected.
+- A server holds at most 10,000 sessions at once and answers 503 past that.
+
+An install that already resolved `mcp` 1.30.0 behaves this way today. The stdio
+transport is unaffected.
+
+### The container runs Python 3.15
+
+It ran 3.14. Nothing to do if you run the published image as it is, including
+with a volume mounted on its state directory. If you build your own image on top
+of it, update anything that names a `python3.14` path.
+
+### Additive, nothing to do
+
+- Python 3.15 is supported. It needs `pydantic` 2.14.0 or later, the first
+  release that installs there. The floor on 3.11 through 3.14 has not moved.
 
 ## v0.10.0
 

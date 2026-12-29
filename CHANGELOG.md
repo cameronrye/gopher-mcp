@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
 ### Added
 
 - Python 3.15 is supported: CI runs the full suite on it on Linux, macOS and
@@ -45,6 +47,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The container image runs Python 3.15 instead of 3.14. The state directory, the
+  port and the command line are the same. An image built on top of this one that
+  names a `python3.14` path has to update it.
+- `cryptography` 51 is what a fresh install and the container now resolve (the
+  lockfile moves 50.0.1 → 51.0.1); the declared floor stays at 50.0.0. It is
+  stricter about malformed names in certificates, so a few Gemini server
+  certificates that used to parse no longer do. Such a certificate is still
+  pinned by its fingerprint, and a changed one is still refused, but its validity
+  dates are not read.
 - Bumped CI workflow actions: `astral-sh/setup-uv` 10.0.1 → 10.4.2,
   `pypa/gh-action-pypi-publish` 1.14.2 → 1.14.3 (GHSA-5xjx-3w67-w9x9; it now
   hash-checks its own runtime dependencies), `docker/build-push-action`
@@ -1532,7 +1543,8 @@ they were cut at (`git log -1 --format=%ai vX.Y.Z`); the pre-0.3 tail carried
 January placeholders that were wrong by 8-11 months.
 -->
 
-[Unreleased]: https://github.com/cameronrye/gopher-mcp/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/cameronrye/gopher-mcp/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/cameronrye/gopher-mcp/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/cameronrye/gopher-mcp/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/cameronrye/gopher-mcp/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/cameronrye/gopher-mcp/compare/v0.9.1...v0.10.0
