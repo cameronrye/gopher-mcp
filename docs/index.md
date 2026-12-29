@@ -170,7 +170,7 @@ implemented once and specialised only where the protocols genuinely differ. See
   [Gemini Troubleshooting](gemini-troubleshooting.md) when a pin or a
   certificate goes wrong.
 
-Cross-platform: Linux, macOS and Windows, Python 3.11 through 3.14.
+Cross-platform: Linux, macOS and Windows, Python 3.11 through 3.15.
 Contributions are welcome — see the [Contributing Guide](contributing.md).
 Licensed under the
 [MIT License](https://github.com/cameronrye/gopher-mcp/blob/main/LICENSE), and

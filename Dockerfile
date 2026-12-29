@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Both stages must stay on an interpreter the CI test matrix covers, which is
-# 3.11-3.14 (ci.yml). Never bump past the top of that matrix. ci.yml's `docker`
+# 3.11-3.15 (ci.yml). Never bump past the top of that matrix. ci.yml's `docker`
 # job does build this image and run `gopher-mcp --help` in it, so a base image
 # whose dependencies have no wheels fails CI -- but `--help` is all it runs.
 # The 1548-test suite never runs inside this image at all; the matrix leg for
@@ -9,12 +9,10 @@
 # that interpreter. Bump ahead of the matrix and the container ships an
 # interpreter nothing has tested beyond one line of argument parsing.
 #
-# 3.14 is that top as of this bump, and the condition the previous comment set
-# is met: the `Test Python 3.14 on ubuntu-latest` leg -- and its windows and
-# macos siblings -- passed on GitHub's runners on main (CI run 33757222563).
-# The earlier rollback from python:3.14-slim (CHANGELOG: "outside the tested
-# matrix") predates the matrix covering 3.14 at all, so it does not apply now.
-# Next stop is 3.15, and only once ci.yml's matrix carries it green.
+# 3.15 is that top: the matrix runs the full suite on it on ubuntu, windows and
+# macos. The earlier rollback from python:3.14-slim (CHANGELOG: "outside the
+# tested matrix") is what bumping ahead of the matrix looks like.
+# Next stop is 3.16, and only once ci.yml's matrix carries it green.
 
 # --- build stage: produce a wheel from the source tree ---
 FROM python:3.15-slim AS build
