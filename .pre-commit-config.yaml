@@ -2,6 +2,13 @@
 # See https://pre-commit.com for more information
 # See https://pre-commit.com/hooks.html for more hooks
 
+# markdownlint and prettier run on Node. Left to itself pre-commit uses a Node on
+# PATH only if it lives outside the home directory, which nvm, fnm and volta never
+# do, and otherwise installs the newest build there is. That can be a pre-release:
+# nodeenv cannot parse `27.0.0-alpha`, so every commit failed before any hook ran.
+default_language_version:
+  node: lts
+
 repos:
   # Pre-commit hooks for basic file checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -114,7 +121,7 @@ repos:
 
   # Markdown linting
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.49.1
+    rev: v0.50.1
     hooks:
       - id: markdownlint
         # MD060 (table-column-style) arrived in markdownlint-cli 0.46 and fires

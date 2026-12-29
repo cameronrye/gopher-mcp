@@ -1,5 +1,9 @@
 # API Reference
 
+<!-- mkdocs-autorefs resolves the [`Name`][module.Name] links below, and the strict
+     docs build fails on one it cannot. markdownlint sees undefined references. -->
+<!-- markdownlint-disable MD052 -->
+
 This document provides a comprehensive reference for the Gopher & Gemini MCP Server API.
 
 For the exhaustive, always-in-sync field definitions of every result type, see
