@@ -16,6 +16,7 @@ from gopher_mcp.tofu import (
     TOFUManager,
     TOFUNotYetValidError,
     TOFUStorageError,
+    TOFUUnavailableError,
     TOFUValidationError,
     _parse_expiry,
     _parse_not_before,
@@ -923,6 +924,90 @@ class TestTOFUExpiryFromDerCertInfo:
                 )
 
         assert "example.com:1965" not in manager._entries
+
+
+def _malformed_der(not_before_days: int = -30) -> bytes:
+    """A certificate the TLS layer accepts and the X.509 parser does not.
+
+    The email address is an IA5String holding a byte outside ASCII. OpenSSL
+    completes a CERT_NONE handshake with such a certificate, so the live path
+    really can receive one.
+    """
+    import datetime
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.EMAIL_ADDRESS, "me@xample.org")])
+    start = datetime.datetime.now(datetime.UTC) + datetime.timedelta(
+        days=not_before_days
+    )
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(start)
+        .not_valid_after(start + datetime.timedelta(days=900))
+        .sign(key, hashes.SHA256())
+    )
+    der = cert.public_bytes(serialization.Encoding.DER)
+    assert der.count(b"me@xample") == 2  # subject and issuer
+    return der.replace(b"me@xample", b"m\xe9@xample")
+
+
+class TestTOFUUnparseableCertificate:
+    """A certificate whose dates cannot be read must not be trusted on sight.
+
+    The validity window is checked once, on first contact. A certificate that
+    did not parse used to arrive with no dates at all, which skipped that check
+    and pinned it -- so a not-yet-valid certificate was refused when well formed
+    and trusted when malformed.
+    """
+
+    HOST = ("example.com", 1965)
+
+    def _info(self, not_before_days: int = -30) -> dict:
+        from gopher_mcp.gemini_tls import GeminiTLSClient
+
+        return GeminiTLSClient._parse_peer_cert(_malformed_der(not_before_days))
+
+    @pytest.mark.parametrize("not_before_days", [-30, 30])
+    def test_first_contact_is_refused_and_not_pinned(self, not_before_days):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manager = TOFUManager(str(Path(temp_dir) / "tofu.json"))
+            with pytest.raises(TOFUUnavailableError, match="could not be parsed"):
+                manager.validate_certificate(
+                    *self.HOST, "sha256:" + "a" * 64, self._info(not_before_days)
+                )
+
+        assert "example.com:1965" not in manager._entries
+
+    def test_a_host_already_pinned_keeps_working(self):
+        """The pin is what authenticates it, and that needs only the digest."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manager = TOFUManager(str(Path(temp_dir) / "tofu.json"))
+            manager.update_certificate(*self.HOST, "sha256:" + "a" * 64)
+            assert manager.validate_certificate(
+                *self.HOST, "sha256:" + "a" * 64, self._info()
+            ) == (True, None)
+            with pytest.raises(TOFUValidationError, match="has changed"):
+                manager.validate_certificate(
+                    *self.HOST, "sha256:" + "b" * 64, self._info()
+                )
+
+    def test_absent_cert_info_is_not_mistaken_for_an_unparseable_one(self):
+        """``cert_info`` is optional: a caller passing none made no claim."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manager = TOFUManager(str(Path(temp_dir) / "tofu.json"))
+            is_valid, _ = manager.validate_certificate(
+                *self.HOST, "sha256:" + "a" * 64, None
+            )
+        assert is_valid is True
 
 
 class TestTOFUFirstUseExpiredWithReject:

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- A Gemini server certificate that does not parse is no longer trusted on first
+  contact. The check that refuses a not-yet-valid certificate needs its dates, and
+  a certificate whose dates could not be read skipped that check and was pinned.
+  It is now refused as `CERTIFICATE_UNVERIFIED`, before the request is sent. Hosts
+  that are already pinned are unaffected, and `gemini_trust_update` can still pin
+  such a certificate once its fingerprint is confirmed. See
+  [Certificate Could Not Be Verified](https://cameronrye.github.io/gopher-mcp/gemini-troubleshooting/#problem-certificate-could-not-be-verified).
+
 ## [0.11.0] - 2026-12-28
 
 ### Added
