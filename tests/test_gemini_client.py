@@ -1478,6 +1478,41 @@ class TestTofuOffTheEventLoop:
         assert "not yet valid" in result.error["message"]
         client.tls_client.send_data.assert_not_awaited()
 
+    @pytest.mark.asyncio
+    async def test_unparseable_cert_is_refused_before_the_request_is_sent(self):
+        """The request line carries the URL, query included, so an untrusted
+        server must be turned away before it is written. The message has to name
+        the way through: nothing the caller retries will make it parse."""
+        with tempfile.TemporaryDirectory() as d:
+            client = GeminiClient(
+                cache_enabled=False,
+                client_certs_enabled=False,
+                respect_robots_txt=False,
+                tofu_storage_path=str(Path(d) / "tofu.json"),
+            )
+            client.tls_client.connect = AsyncMock(  # type: ignore[method-assign]
+                return_value=(
+                    Mock(),
+                    {
+                        "cert_fingerprint": "sha256:beef",
+                        "peer_cert_info": client.tls_client._parse_peer_cert(
+                            b"not a certificate"
+                        ),
+                    },
+                )
+            )
+            client.tls_client.send_data = AsyncMock()  # type: ignore[method-assign]
+            client.tls_client.receive_data = AsyncMock()  # type: ignore[method-assign]
+            client.tls_client.close = AsyncMock()  # type: ignore[method-assign]
+
+            result = await client.fetch("gemini://example.org/?secret")
+
+        assert isinstance(result, GeminiErrorResult)
+        assert result.error["code"] == "CERTIFICATE_UNVERIFIED"
+        assert "could not be parsed" in result.error["message"]
+        assert "gemini_trust_update" in result.error["message"]
+        client.tls_client.send_data.assert_not_awaited()
+
 
 class TestGeminiRobotsGate:
     """The Gemini robots gate fails closed, so every way it can decline matters."""

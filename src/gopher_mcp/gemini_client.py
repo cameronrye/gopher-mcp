@@ -627,7 +627,8 @@ class GeminiClient(FetchClientBase[GeminiFetchResponse, GeminiURL]):
             # names host:port and a category only -- safe to surface.
             return self._error_result(url, "CERTIFICATE_EXPIRED", str(e), e)
         except TOFUUnavailableError as e:
-            # No certificate to compare against (not a mismatch). Also a subclass,
+            # Nothing to compare against (not a mismatch): no fingerprint, or an
+            # unpinned host whose certificate does not parse. Also a subclass,
             # so it must precede the TOFUValidationError handler.
             return self._error_result(url, "CERTIFICATE_UNVERIFIED", str(e), e)
         except TOFUValidationError as e:

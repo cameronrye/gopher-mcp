@@ -339,6 +339,10 @@ class GeminiTLSClient:
 
         Works under CERT_NONE (where ssl.getpeercert() returns an empty dict),
         so the certificate's validity window is actually available to TOFU.
+
+        A certificate that does not parse is reported as ``unparseable`` rather
+        than as an empty dict. The two are different claims: with no dates and
+        no flag, TOFU would skip its first-contact validity check and pin it.
         """
         if not peer_cert_der:
             return {}
@@ -350,9 +354,9 @@ class GeminiTLSClient:
                 "not_before_timestamp": cert.not_valid_before_utc.timestamp(),
                 "not_after_timestamp": cert.not_valid_after_utc.timestamp(),
             }
-        except Exception as e:  # pragma: no cover - defensive
+        except Exception as e:
             logger.warning("Failed to parse peer certificate", error=str(e))
-            return {}
+            return {"unparseable": True}
 
     async def close(self, conn: TLSConnection) -> None:
         """Close a TLS connection gracefully.

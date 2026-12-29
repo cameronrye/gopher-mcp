@@ -247,7 +247,8 @@ class TOFUUnavailableError(TOFUValidationError):
     """No usable certificate was available to apply the TOFU pin.
 
     Distinct from a fingerprint *mismatch*: there is nothing to compare against
-    (the TLS layer yielded no peer certificate fingerprint), so reporting it as
+    (the TLS layer yielded no peer certificate fingerprint, or a host with no pin
+    presented a certificate that does not parse), so reporting it as
     "certificate changed / does not match" would be misleading. The connection
     is still refused (fail closed) -- the peer simply can't be authenticated.
     """
@@ -519,6 +520,28 @@ class TOFUManager:
 
         if existing_entry is None:
             # First time seeing this host:port - trust on first use
+            #
+            # The window check below is the only one this certificate will ever
+            # get, so a certificate whose dates cannot be read is refused rather
+            # than waved past it. Only here: a host that is already pinned is
+            # authenticated by its digest, which needs no parsing. The operator
+            # can still pin one deliberately (``update_certificate``).
+            if cert_info and cert_info.get("unparseable"):
+                logger.warning(
+                    "Refusing to pin a certificate that does not parse",
+                    host=host,
+                    port=port,
+                    fingerprint=cert_fingerprint,
+                )
+                raise TOFUUnavailableError(
+                    f"Certificate for {host}:{port} could not be parsed, so its "
+                    "validity dates cannot be checked; refusing to trust on "
+                    "first use. Retrying will not help: the server's certificate "
+                    "is malformed. If the user has confirmed its fingerprint "
+                    "with the operator, gemini_trust_update (action='pin') "
+                    "accepts it for this host."
+                )
+
             expires = _parse_expiry(cert_info)
             not_before = _parse_not_before(cert_info)
 

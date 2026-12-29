@@ -147,6 +147,34 @@ renewal that is not the problem.
    gate this check. Not-yet-valid is refused unconditionally; only the
    *already-expired* case is governed by that setting.
 
+#### Problem: Certificate Could Not Be Verified
+
+```
+Error [CERTIFICATE_UNVERIFIED]: Certificate for example.org:1965 could not be
+parsed, so its validity dates cannot be checked; refusing to trust on first use.
+...
+```
+
+**Cause**: The capsule's certificate is malformed — a name field holding a
+character its type does not allow, for example. TLS itself accepts such a
+certificate, but its validity dates cannot be read, so it is not trusted on first
+use. A host that was pinned earlier keeps working, because a pin is compared by
+fingerprint alone.
+
+**Solution**: The lasting fix is on the capsule's side: its operator reissues the
+certificate. To reach the capsule before then:
+
+1. Read the fingerprint it presents:
+
+   ```bash
+   openssl s_client -connect example.org:1965 -servername example.org </dev/null \
+     | openssl x509 -noout -fingerprint -sha256
+   ```
+
+2. Confirm that fingerprint with the operator, or from another device.
+3. Pin it with `gemini_trust_update`, using `action: "pin"`. From then on only
+   that certificate is accepted from the host.
+
 #### Problem: TOFU Trust Store Could Not Be Written
 
 ```

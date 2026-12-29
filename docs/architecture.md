@@ -309,6 +309,11 @@ certificate at startup with `notBefore=now`; beyond that window the refusal
 raises `TOFUNotYetValidError` and is reported as `CERTIFICATE_NOT_YET_VALID`,
 not as an expiry.
 
+A certificate that does not parse has no readable dates, so on first contact it
+is refused as `CERTIFICATE_UNVERIFIED` rather than pinned unchecked. A host that
+is already pinned is unaffected: its digest is compared, and that needs no
+parsing.
+
 ### 7. Client Certificate Manager (`client_certs.py`)
 
 **Responsibility**: Client certificate storage, scope matching, and generation
